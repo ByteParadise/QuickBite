@@ -1,14 +1,24 @@
 # ? eso/main.tf
-# Installs External Secrets Operator (ESO) into the cluster via
+# Installs External Secrets Operator (ESO) controller into the cluster via
 # Helm, and configures it to actually talk to AWS Secrets Manager
 # — the piece that makes `account-service-secrets` (referenced
 # by the Deployment, defined in `externalsecret.yaml`) actually
 # get populated
 
-# Installs `external-secrets` chart from its official repo into its own
-# `external-secrets` namespace.
+# Installs the ESO into the external-secrets namespace. It creates:
+# 1. New object types (CRDs): the API server now accetps ExternalSecret 
+# and ClusterSecretStore YAML
+# 2. Three pods (Deployments):
+# - external-secrets: watches ExternalSecret objects, calls AWS Secrets
+# Manager, and writes the result as a Kubernetes Secret.
+# - external-secrets-webhook, external-secrets-cert-controller
+# 3. Three ServiceAccounts, one per pod. Only external-secrets gets AWS
+# access, through the Pod Identity association.
+# 4. Kubernetes permissions (BRAC, Role-Based Access Control): allow the
+# external-secrets pod to read ExternalSecret and create Secret in any
+# namespace, such as account-service
 resource "helm_release" "external_secrets" {
-  # Terraform records the result as a release named `name`, so it can upgrade,
+  # Terraform records the result as this release name, so it can upgrade,
   # roll back or uninstall the set as one unit.
   name             = "external-secrets"
   # Repo where charts are hosted
@@ -26,11 +36,11 @@ resource "helm_release" "external_secrets" {
     # A path into the chart's `values.yaml`
     name  = "serviceAccount.name"
     # value is the name of the Kubernetes ServiceAccount the chart creates.
-    # The main ESO controller pod runs as that ServiceAccount.
     value = "external-secrets"
   }
 }
 
+# ? what is ClusterSecretStore object exactly?
 # Creates ClusterSecretStore object.
 # This tells ESO to read from Secrets Manager in your region. 
 # Every `ExternalSecret` in the GitOps repo, such as `account-service-secrets`,
@@ -39,6 +49,7 @@ resource "kubectl_manifest" "cluster_secret_store" {
   yaml_body = yamlencode({
     apiVersion = "external-secrets.io/v1"
     kind       = "ClusterSecretStore"
+    # This is the name `account-service-secrets` needs to match
     metadata   = { name = "aws-secrets-manager" }
     spec = {
       provider = {

@@ -109,8 +109,8 @@ resource "aws_eks_cluster" "main" {
   version  = var.kubernetes_version
 
   # Assign both public and private subnets
-  # public: lets you run kubectl straight from your laptop, no bastion/VPN
-  # private: required for the control plane to reach the worker nodes
+  # public: opens HTTPS (443) endpoint so you can reach it from your laptop
+  # private: required for the worker nodes to reach API server
   vpc_config {
     subnet_ids = concat(var.public_subnet_ids, var.private_subnet_ids)
     endpoint_public_access  = true
@@ -129,8 +129,8 @@ resource "aws_eks_cluster" "main" {
     # 1. The `aws-auth` ConfigMap
     # - A YAML object inside the cluster, edited with `kubectl`.
     # - You need cluster access to change it, which causes a chicken-and-egg problem
-    # 2. Access entires
-    # - Stored in the EKS API, outside the cluster
+    # 2. Access entries
+    # - Stored in the API server, outside the cluster
     # - Managed with the AWS CLI or Terraform (aws_eks_access_entry, 
     # aws_eks_access_policy_association), which below bootstrap already creates,
     # and logged in CloudTrail.
@@ -140,7 +140,7 @@ resource "aws_eks_cluster" "main" {
     # 1. When the cluster is created, EKS adds an access entry for the IAM
     # identity that created it (through the `terraform` profile), with
     # AmazonEKSClusterAdminPolicy.
-    # 2. That's why the helm/kubectl providers can install thgins during the
+    # 2. That's why the helm/kubectl providers can install things during the
     # same `apply`.
     # 3. It only takes effect at creation. Changing it later is expected to
     # force the cluster to be replaced.
@@ -180,8 +180,9 @@ resource "aws_eks_node_group" "main" {
 }
 
 # Installs the Pod Identity Agent itself onto the cluster (a DaemonSet
-# AWS manages) — nothing in modules/rds or modules/eso's pod identity
-# associations works without this running first
+# AWS manages)
+# ! nothing in modules/rds or modules/eso's pod identity associations 
+# ! works without this running first
 resource "aws_eks_addon" "pod_identity" {
   cluster_name = aws_eks_cluster.main.name
   addon_name   = "eks-pod-identity-agent"
