@@ -26,6 +26,8 @@ resource "aws_ecr_repository" "service" {
   # overwritten with a differnt image.
   image_tag_mutability = "IMMUTABLE"
 
+  force_delete = true
+
   # ECR automatically scans every pushed image for known OS/package
   # vulnerabilities
   image_scanning_configuration {

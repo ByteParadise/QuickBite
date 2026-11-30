@@ -92,7 +92,7 @@ data "aws_iam_policy_document" "rds_proxy_assume" {
 
 # Proxy IAM role
 resource "aws_iam_role" "rds_proxy" {
-  name               = "quickbite-rds-proxy-account-service"
+  name               = "quickbite-rds-proxy-account-service-role"
   assume_role_policy = data.aws_iam_policy_document.rds_proxy_assume.json
 }
 

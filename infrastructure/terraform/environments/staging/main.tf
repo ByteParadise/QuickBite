@@ -42,7 +42,9 @@ module "eso" {
   source = "../../modules/eso"
   aws_region   = var.aws_region
   cluster_name = module.eks.name
-  namespace    = "external-secrets"
+  service_account = "external-secret-sa"
+  namespace    = "external-secret-ns"
+  # Passes AWS Secret Manager ARN
   secret_arns  = [data.aws_secretsmanager_secret.stripe_secret_key.arn]
 
   depends_on = [module.eks]

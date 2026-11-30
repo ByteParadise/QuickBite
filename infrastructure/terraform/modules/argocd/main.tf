@@ -22,15 +22,11 @@ resource "helm_release" "argocd" {
     name  = "notifications.enabled"
     value = "false"
   }
-  set {
-    name  = "applicationSet.enabled"
-    value = "false"
-  }
 }
 
-
-# Bootstraps Application Argo CD which watches QuickBite-gitops's argocd-apps/
-# directory.
+# Creates a root Application that points at `argocd-apps/staging` which contains the
+# child app. Argo CD runs `kustomize build` on `overlays/staging` and applies the output
+# including externalsecret.yaml
 resource "kubectl_manifest" "argocd_bootstrap_app" {
   yaml_body = yamlencode({
     apiVersion = "argoproj.io/v1alpha1"

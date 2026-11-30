@@ -1,7 +1,3 @@
-
-# ? data.tf
-# data reads lives state values from the provider.
-
 # ====== Reads values set by `base/` for existing VPC, subnets, and secrets by AWS tag/name ====== #
 
 data "aws_vpc" "main" {
@@ -47,6 +43,7 @@ data "aws_route_table" "private" {
   }
 }
 
+# Looks the entry up by name to pass its ARN to the ESO module.
 data "aws_secretsmanager_secret" "stripe_secret_key" {
   name = "quickbite/account-service/STRIPE_SECRET_KEY"
 }
